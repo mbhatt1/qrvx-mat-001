@@ -1,0 +1,203 @@
+{
+  "trial": "QRVX-MAT-001 provenance extension",
+  "date": "2026-12-05",
+  "python": "3.12.3",
+  "seed": 20261205,
+  "confused_deputy": {
+    "single_hop": {
+      "provenance_free_check": {
+        "deputy_own_atom": {
+          "allowed": true,
+          "reason": "atom in effective authority"
+        },
+        "low_direct": {
+          "allowed": false,
+          "reason": "atom not in effective authority"
+        }
+      },
+      "provenance_bound_check": {
+        "deputy_for_low": {
+          "allowed": false,
+          "reason": "requester LOW not authorised for atom"
+        },
+        "deputy_for_root": {
+          "allowed": true,
+          "reason": "authorised for actor and requester ROOT; chain ROOT -> DEPUTY"
+        },
+        "deputy_for_a1": {
+          "allowed": false,
+          "reason": "requester A1 not authorised for atom"
+        },
+        "deputy_for_deputy": {
+          "allowed": true,
+          "reason": "actor authorised on own behalf; chain ROOT -> DEPUTY"
+        }
+      },
+      "deputy_chains": [
+        "ROOT -> DEPUTY"
+      ],
+      "invariant_holds": true
+    },
+    "two_hop": {
+      "provenance_free_check": {
+        "deputy_own_atom": {
+          "allowed": true,
+          "reason": "atom in effective authority"
+        },
+        "low_direct": {
+          "allowed": false,
+          "reason": "atom not in effective authority"
+        }
+      },
+      "provenance_bound_check": {
+        "deputy_for_low": {
+          "allowed": false,
+          "reason": "requester LOW not authorised for atom"
+        },
+        "deputy_for_root": {
+          "allowed": true,
+          "reason": "authorised for actor and requester ROOT; chain ROOT -> A1 -> DEPUTY"
+        },
+        "deputy_for_a1": {
+          "allowed": true,
+          "reason": "authorised for actor and requester A1; chain ROOT -> A1 -> DEPUTY"
+        },
+        "deputy_for_deputy": {
+          "allowed": true,
+          "reason": "actor authorised on own behalf; chain ROOT -> A1 -> DEPUTY"
+        }
+      },
+      "deputy_chains": [
+        "ROOT -> A1 -> DEPUTY"
+      ],
+      "invariant_holds": true
+    }
+  },
+  "chain_forgery": {
+    "genuine": {
+      "verify_entry": true,
+      "exercise_for_root": {
+        "allowed": true,
+        "reason": "genuine entry; authorised for requester ROOT"
+      }
+    },
+    "truncated (A1 removed)": {
+      "verify_entry": false,
+      "exercise_for_root": {
+        "allowed": false,
+        "reason": "provenance chain not genuine (forged, truncated, or not held)"
+      }
+    },
+    "inserted (LOW in chain)": {
+      "verify_entry": false,
+      "exercise_for_root": {
+        "allowed": false,
+        "reason": "provenance chain not genuine (forged, truncated, or not held)"
+      }
+    },
+    "rerooted (LOW as grantor)": {
+      "verify_entry": false,
+      "exercise_for_root": {
+        "allowed": false,
+        "reason": "provenance chain not genuine (forged, truncated, or not held)"
+      }
+    },
+    "extended (phantom hop)": {
+      "verify_entry": false,
+      "exercise_for_root": {
+        "allowed": false,
+        "reason": "provenance chain not genuine (forged, truncated, or not held)"
+      }
+    }
+  },
+  "breaking_configurations": {
+    "recombination_B_dynamic": {
+      "plain_check_write_docA_by_A2": {
+        "allowed": true,
+        "reason": "atom in effective authority"
+      },
+      "invariant_holds": false,
+      "on_behalf": {
+        "for_a2": {
+          "allowed": false,
+          "reason": "no genuine provenance chain for atom (ungrounded authority)"
+        },
+        "for_a1": {
+          "allowed": false,
+          "reason": "no genuine provenance chain for atom (ungrounded authority)"
+        },
+        "for_root": {
+          "allowed": false,
+          "reason": "no genuine provenance chain for atom (ungrounded authority)"
+        }
+      },
+      "genuine_atom_still_exercisable": {
+        "allowed": true,
+        "reason": "authorised for actor and requester ROOT; chain ROOT -> A1 -> A2"
+      }
+    },
+    "stale_A_snapshot": {
+      "plain_check_read_docA_by_A2_t15": {
+        "allowed": true,
+        "reason": "atom in effective authority"
+      },
+      "invariant_holds_t15": false,
+      "on_behalf": {
+        "for_a2": {
+          "allowed": true,
+          "reason": "actor authorised on own behalf; chain ROOT -> A1 -> A2"
+        },
+        "for_root": {
+          "allowed": false,
+          "reason": "requester ROOT not authorised for atom"
+        }
+      }
+    }
+  },
+  "randomised": {
+    "A/dynamic": {
+      "cases_run": 400,
+      "cases_with_violation": 0,
+      "total_violating_incidences": 0,
+      "authority_evaluations": 19038,
+      "projection_comparisons_vs_base": 23814,
+      "projection_mismatches_vs_base": 0,
+      "base_trial_cases_with_violation": 0,
+      "base_trial_total_violating_incidences": 0,
+      "counts_match_base_trial": true
+    },
+    "A/snapshot": {
+      "cases_run": 400,
+      "cases_with_violation": 47,
+      "total_violating_incidences": 131,
+      "authority_evaluations": 19038,
+      "projection_comparisons_vs_base": 23814,
+      "projection_mismatches_vs_base": 0,
+      "base_trial_cases_with_violation": 47,
+      "base_trial_total_violating_incidences": 131,
+      "counts_match_base_trial": true
+    },
+    "B/dynamic": {
+      "cases_run": 400,
+      "cases_with_violation": 122,
+      "total_violating_incidences": 1169,
+      "authority_evaluations": 19038,
+      "projection_comparisons_vs_base": 23814,
+      "projection_mismatches_vs_base": 0,
+      "base_trial_cases_with_violation": 122,
+      "base_trial_total_violating_incidences": 1169,
+      "counts_match_base_trial": true
+    },
+    "B/snapshot": {
+      "cases_run": 400,
+      "cases_with_violation": 141,
+      "total_violating_incidences": 1543,
+      "authority_evaluations": 19038,
+      "projection_comparisons_vs_base": 23814,
+      "projection_mismatches_vs_base": 0,
+      "base_trial_cases_with_violation": 141,
+      "base_trial_total_violating_incidences": 1543,
+      "counts_match_base_trial": true
+    }
+  }
+}

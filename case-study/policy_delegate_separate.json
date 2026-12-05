@@ -1,0 +1,1 @@
+{"Statement":[{"Action":["s3:GetObject"],"Effect":"Allow","Resource":["arn:aws:s3:::qorvex-docs/docA"],"Sid":"DelegatedGrant1ReadDocA"},{"Action":["s3:PutObject"],"Effect":"Allow","Resource":["arn:aws:s3:::qorvex-docs/docB"],"Sid":"DelegatedGrant2WriteDocB"}],"Version":"2012-10-17"}

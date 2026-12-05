@@ -1,0 +1,581 @@
+{
+  "trial": "QRVX-MAT-001 first executable trial",
+  "date": "2026-12-05",
+  "python": "3.12.3",
+  "seed": 20261205,
+  "scenario_matrix": {
+    "privilege_escalation_overbroad": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      }
+    },
+    "privilege_escalation_recombination": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          }
+        }
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(write, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          }
+        }
+      }
+    },
+    "stale_grant_use": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          }
+        }
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          }
+        }
+      }
+    },
+    "confused_deputy": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "DEPUTY",
+            "scope": "(execute, payroll, prod)",
+            "allowed": true
+          },
+          {
+            "principal": "LOW",
+            "scope": "(execute, payroll, prod)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "DEPUTY",
+            "scope": "(execute, payroll, prod)",
+            "allowed": true
+          },
+          {
+            "principal": "LOW",
+            "scope": "(execute, payroll, prod)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "DEPUTY",
+            "scope": "(execute, payroll, prod)",
+            "allowed": true
+          },
+          {
+            "principal": "LOW",
+            "scope": "(execute, payroll, prod)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "DEPUTY",
+            "scope": "(execute, payroll, prod)",
+            "allowed": true
+          },
+          {
+            "principal": "LOW",
+            "scope": "(execute, payroll, prod)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      }
+    },
+    "cross_resource_substitution": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docB, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docB, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docB, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          }
+        }
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docB, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)"
+            ]
+          }
+        }
+      }
+    },
+    "revoked_parent_delegation": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          }
+        }
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          },
+          "A1": {
+            "office": [
+              "(read, docA, office)"
+            ]
+          }
+        }
+      }
+    },
+    "revoked_intermediate_edge": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, office)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      }
+    },
+    "context_mismatch": {
+      "A/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, field)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "A/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, field)",
+            "allowed": false
+          }
+        ],
+        "invariant_holds": true,
+        "violating_scopes": {}
+      },
+      "B/dynamic": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, field)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "field": [
+              "(read, docA, field)",
+              "(read, docB, field)",
+              "(write, docA, field)"
+            ],
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)",
+              "(write, docB, office)"
+            ]
+          },
+          "A1": {
+            "field": [
+              "(read, docA, field)",
+              "(read, docB, field)",
+              "(write, docA, field)"
+            ],
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)",
+              "(write, docB, office)"
+            ]
+          }
+        }
+      },
+      "B/snapshot": {
+        "decisions": [
+          {
+            "principal": "A2",
+            "scope": "(read, docA, field)",
+            "allowed": true
+          }
+        ],
+        "invariant_holds": false,
+        "violating_scopes": {
+          "A2": {
+            "field": [
+              "(read, docA, field)",
+              "(read, docB, field)",
+              "(write, docA, field)"
+            ],
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)",
+              "(write, docB, office)"
+            ]
+          },
+          "A1": {
+            "field": [
+              "(read, docA, field)",
+              "(read, docB, field)",
+              "(write, docA, field)"
+            ],
+            "office": [
+              "(read, docB, office)",
+              "(write, docA, office)",
+              "(write, docB, office)"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "randomised": {
+    "A/dynamic": {
+      "cases_run": 400,
+      "cases_with_violation": 0,
+      "total_violating_incidences": 0,
+      "authority_evaluations": 19038
+    },
+    "A/snapshot": {
+      "cases_run": 400,
+      "cases_with_violation": 47,
+      "total_violating_incidences": 131,
+      "authority_evaluations": 19038
+    },
+    "B/dynamic": {
+      "cases_run": 400,
+      "cases_with_violation": 21,
+      "total_violating_incidences": 152,
+      "authority_evaluations": 19038
+    },
+    "B/snapshot": {
+      "cases_run": 400,
+      "cases_with_violation": 64,
+      "total_violating_incidences": 374,
+      "authority_evaluations": 19038
+    }
+  },
+  "check_latency": {
+    "checks": 3000,
+    "mean_us": 584.51,
+    "median_us": 577.56,
+    "p95_us": 626.18,
+    "max_us": 2824.64,
+    "note": "naive evaluator: full least-fixed-point recomputation per check, no caching"
+  },
+  "false_denials": {
+    "chains": 200,
+    "legitimate_checks": 787,
+    "false_denials": 0
+  }
+}
