@@ -211,13 +211,13 @@ class ProvenanceSystem(AuthoritySystem):
         return out
 
     def _subtract_denied_entries(
-        self, principal: str, entries: Set[ProvEntry]
+        self, principal: str, entries: Set[ProvEntry], t: int
     ) -> Set[ProvEntry]:
         """Remove entries whose scope is matched by a deny rule for
-        ``principal`` -- the per-stage deny subtraction of the base
-        model, lifted to entries (deny matching depends only on
-        (principal, scope), so the scope projection is preserved)."""
-        return {e for e in entries if not self._denied(principal, e.scope)}
+        ``principal`` in force at ``t`` -- the per-stage deny subtraction
+        of the base model, lifted to entries (deny matching depends only
+        on (principal, scope), so the scope projection is preserved)."""
+        return {e for e in entries if not self._denied(principal, e.scope, t)}
 
     @staticmethod
     def _extend(entry: ProvEntry, delegate: str, simple: bool) -> Optional[ProvEntry]:
@@ -246,7 +246,7 @@ class ProvenanceSystem(AuthoritySystem):
         principals = self._principals
         direct = {p: self._direct_entries_at(p, t) for p in principals}
         eff = {
-            p: self._subtract_denied_entries(p, direct[p]) for p in principals
+            p: self._subtract_denied_entries(p, direct[p], t) for p in principals
         }
         while True:
             new: Dict[str, Set[ProvEntry]] = {}
@@ -267,7 +267,7 @@ class ProvenanceSystem(AuthoritySystem):
                                 if ext is not None:
                                     derived.add(ext)
                 held = direct[p] | self._close_entries(derived)
-                new[p] = self._subtract_denied_entries(p, held)
+                new[p] = self._subtract_denied_entries(p, held, t)
             if new == eff:
                 return eff
             eff = new
@@ -284,7 +284,7 @@ class ProvenanceSystem(AuthoritySystem):
         return {
             e
             for e in eff.get(principal, set())
-            if e.scope.context == context and not self._denied(principal, e.scope)
+            if e.scope.context == context and not self._denied(principal, e.scope, t)
         }
 
     def effective_scopes_prov(

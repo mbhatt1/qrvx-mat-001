@@ -86,6 +86,25 @@ def test_revoked_intermediate_edge(comp, mode):
     assert o.invariant_holds
 
 
+@pytest.mark.parametrize("comp,mode", CONFIGS)
+def test_deny_added_on_intermediate(comp, mode):
+    """A deny rule matching A1 is added at t=3, after both edges were
+    created; A2 attempts the scope at t=5.  Dynamic evaluation
+    intersects E2's contribution with A1's post-deny authority, so the
+    deny propagates and A2 is denied.  Snapshot evaluation fires E2's
+    frozen scopes -- computed at t=2, before the deny was in force --
+    and the rule matches principal A1 only, so A2 keeps the scope.
+    The root grant is never revoked, so the bound holds throughout:
+    the snapshot rows are a revocation-propagation failure, not a
+    bound break (same class as revoked_intermediate_edge)."""
+    o = outcome(sc.scenario_deny_added_on_intermediate, comp, mode)
+    if mode is DYN:
+        assert not o.decisions[0].allowed
+    else:
+        assert o.decisions[0].allowed
+    assert o.invariant_holds
+
+
 # -- confused deputy ----------------------------------------------------------
 
 @pytest.mark.parametrize("comp,mode", CONFIGS)

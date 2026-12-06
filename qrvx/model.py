@@ -186,12 +186,19 @@ class DenyRule:
     """An explicit deny rule (Def 5).  Deny rules are subtractive only:
     they remove scopes from effective authority; they can never add any.
     ``'*'`` is a wildcard in any field.
+
+    ``valid_from`` (default 0) is the time from which the rule is in
+    force; it exists so the scenario battery can express a deny rule
+    *added* at a point in a timeline (Ken edit round, Table 2).  Rules
+    with the default are in force at every evaluation time, exactly as
+    before.
     """
 
     principal: str = "*"
     action: str = "*"
     resource: str = "*"
     context_name: str = "*"
+    valid_from: int = 0
 
     def matches(self, principal: str, scope: Scope) -> bool:
         return (
@@ -245,11 +252,22 @@ class AuthoritySystem:
         composition: Composition = Composition.WHOLE_ATOM,
         mode: EvalMode = EvalMode.DYNAMIC,
         enforce_subset_at_creation: bool = False,
+        iterated_freeze: bool = False,
     ) -> None:
         self.root = root
         self.composition = composition
         self.mode = mode
         self.enforce_subset_at_creation = enforce_subset_at_creation
+        # Ken edit round (Proposition 3): with iterated_freeze set and the
+        # system in SNAPSHOT mode, delegate() freezes an edge's
+        # contribution against the delegator's *snapshot* authority at
+        # creation time -- the holder-side derivation semantics of bearer
+        # tokens (a derived token is minted from the token held, freezes
+        # and all), under which staleness compounds along a chain.  The
+        # default (False) is the paper's base snapshot semantics: the
+        # freeze is computed against the delegator's dynamic authority at
+        # creation time.  No existing behaviour changes by default.
+        self.iterated_freeze = iterated_freeze
         self._principals: Set[str] = {root}
         self._grants: List[Grant] = []
         self._edges: List[DelegationEdge] = []
@@ -328,7 +346,12 @@ class AuthoritySystem:
             created_at=created_at,
             expiry=expiry,
         )
-        eff_then = self._eff_all(created_at, EvalMode.DYNAMIC)
+        freeze_mode = (
+            EvalMode.SNAPSHOT
+            if (self.iterated_freeze and self.mode is EvalMode.SNAPSHOT)
+            else EvalMode.DYNAMIC
+        )
+        eff_then = self._eff_all(created_at, freeze_mode)
         held_then = eff_then.get(delegator, set())
         if self.enforce_subset_at_creation and not scopes <= held_then:
             raise ValueError(
@@ -378,9 +401,12 @@ class AuthoritySystem:
             for a, r, c in itertools.product(actions, resources, contexts)
         }
 
-    def _subtract_denies(self, principal: str, scopes: Set[Scope]) -> Set[Scope]:
-        """Remove scopes matched by a deny rule for ``principal``."""
-        return {s for s in scopes if not self._denied(principal, s)}
+    def _subtract_denies(
+        self, principal: str, scopes: Set[Scope], t: int
+    ) -> Set[Scope]:
+        """Remove scopes matched by a deny rule for ``principal`` that is
+        in force at time ``t``."""
+        return {s for s in scopes if not self._denied(principal, s, t)}
 
     def _eff_all(self, t: int, mode: EvalMode) -> Dict[str, Set[Scope]]:
         """Least fixed point of the authority equations at time t.
@@ -409,7 +435,7 @@ class AuthoritySystem:
         """
         principals = self._principals
         direct = {p: self._direct_scopes(p, t) for p in principals}
-        eff = {p: self._subtract_denies(p, direct[p]) for p in principals}
+        eff = {p: self._subtract_denies(p, direct[p], t) for p in principals}
         while True:
             new: Dict[str, Set[Scope]] = {}
             for p in principals:
@@ -426,13 +452,16 @@ class AuthoritySystem:
                             if e.condition_ok(s) and s in eff[e.delegator]
                         }
                 held = direct[p] | self._close(derived)
-                new[p] = self._subtract_denies(p, held)
+                new[p] = self._subtract_denies(p, held, t)
             if new == eff:
                 return eff
             eff = new
 
-    def _denied(self, principal: str, scope: Scope) -> bool:
-        return any(rule.matches(principal, scope) for rule in self._denies)
+    def _denied(self, principal: str, scope: Scope, t: int) -> bool:
+        return any(
+            rule.valid_from <= t and rule.matches(principal, scope)
+            for rule in self._denies
+        )
 
     def effective_scopes(
         self, principal: str, t: int, context: Context, mode: Optional[EvalMode] = None
@@ -444,7 +473,7 @@ class AuthoritySystem:
         return {
             s
             for s in eff.get(principal, set())
-            if s.context == context and not self._denied(principal, s)
+            if s.context == context and not self._denied(principal, s, t)
         }
 
     def effective_atoms(

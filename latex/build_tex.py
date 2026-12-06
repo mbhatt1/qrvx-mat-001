@@ -56,6 +56,7 @@ Confused deputy & \multicolumn{4}{l}{ALLOW (deputy) / deny (LOW) $\cdot$ holds -
 Cross-resource substitution & deny $\cdot$ holds & deny $\cdot$ holds & \textbf{ALLOW $\cdot$ BREAKS} & \textbf{ALLOW $\cdot$ BREAKS} \\
 Revoked-parent delegation & deny $\cdot$ holds & \textbf{ALLOW $\cdot$ BREAKS} & deny $\cdot$ holds & \textbf{ALLOW $\cdot$ BREAKS} \\
 Revoked intermediate edge & deny $\cdot$ holds & ALLOW $\cdot$ holds (propagation failure) & deny $\cdot$ holds & ALLOW $\cdot$ holds (propagation failure) \\
+Deny added on intermediate after delegation & deny $\cdot$ holds & ALLOW $\cdot$ holds (propagation failure) & deny $\cdot$ holds & ALLOW $\cdot$ holds (propagation failure) \\
 Context mismatch & deny $\cdot$ holds & deny $\cdot$ holds & \textbf{ALLOW $\cdot$ BREAKS} & \textbf{ALLOW $\cdot$ BREAKS} \\
 \bottomrule
 \end{tabular}
@@ -83,6 +84,10 @@ def symbols(text: str) -> str:
     text = text.replace("∎", r"$\blacksquare$")
     text = text.replace("…", r"$\ldots$")
     text = text.replace("′", "$'$")
+    text = text.replace("Δ", r"$\Delta$")
+    text = text.replace("π", r"$\pi$")
+    text = text.replace("τ", r"$\tau$")
+    text = text.replace("−", r"$-$")
     text = re.sub(
         r"([A-Za-z])([⁰¹ⁿ⁺]+)",
         lambda m: m.group(1) + "$^{" + "".join(SUP[c] for c in m.group(2)) + "}$",
@@ -159,7 +164,7 @@ def main() -> None:
         if m:
             refs.append((int(m.group(1)), m.group(2)))
     refs.sort()
-    bib_lines = [r"\begin{thebibliography}{19}"]
+    bib_lines = [r"\begin{thebibliography}{22}"]
     for num, text in refs:
         text = re.sub(
             r"(https?://\S+)", lambda m: r"\url{" + m.group(1).rstrip(".") + "}",

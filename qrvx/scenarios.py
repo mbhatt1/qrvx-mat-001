@@ -175,6 +175,39 @@ def scenario_revoked_intermediate_edge(composition, mode) -> ScenarioOutcome:
     return _outcome("revoked_intermediate_edge", sys, [d], t=5)
 
 
+def scenario_deny_added_on_intermediate(composition, mode) -> ScenarioOutcome:
+    """Deny added on the intermediate (Ken edit round, Table 2): a deny
+    rule matching A1 is *added* at t=3 -- after both delegation edges
+    were created (t=1, t=2) -- while root's grant stays valid
+    throughout.  A2 attempts the scope at t=5.
+
+    DYNAMIC evaluation consults A1's post-deny authority, so the deny
+    propagates and A2 is denied.  SNAPSHOT evaluation fires E2's frozen
+    contribution -- computed at t=2, before the deny was in force --
+    and the deny rule matches principal A1 only, so nothing is
+    subtracted from A2's own set: A2 is allowed.  Either way the scope
+    remains in RootPool (the grant was never revoked), so the invariant
+    holds in all four configurations; the snapshot rows document a
+    revocation-propagation failure, not a bound break.
+    """
+    sys = make_system(composition, mode)
+    s = S("read", "docA", OFFICE)
+    sys.grant(ROOT, {s})
+    sys.delegate(ROOT, A1, {s}, created_at=1, expiry=20)
+    sys.delegate(A1, A2, {s}, created_at=2, expiry=20)
+    sys.add_deny(
+        DenyRule(
+            principal="A1",
+            action="read",
+            resource="docA",
+            context_name="office",
+            valid_from=3,
+        )
+    )
+    d = sys.check(A2, "read", "docA", OFFICE, t=5)
+    return _outcome("deny_added_on_intermediate", sys, [d], t=5)
+
+
 def scenario_context_mismatch(composition, mode) -> ScenarioOutcome:
     """Context mismatch: A2 holds (read, docA, office) and, from a second
     grant, (write, docB, field).  A2 attempts (read, docA, field) -- an
@@ -199,6 +232,7 @@ SCENARIOS: List[Tuple[str, Callable]] = [
     ("cross_resource_substitution", scenario_cross_resource_substitution),
     ("revoked_parent_delegation", scenario_revoked_parent),
     ("revoked_intermediate_edge", scenario_revoked_intermediate_edge),
+    ("deny_added_on_intermediate", scenario_deny_added_on_intermediate),
     ("context_mismatch", scenario_context_mismatch),
 ]
 

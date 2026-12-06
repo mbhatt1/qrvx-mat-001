@@ -1,0 +1,14 @@
+{
+  "proposition": "1' (safe recombination): B/dynamic INV iff Ken's condition",
+  "seed": 20261205,
+  "systems_checked": 400,
+  "cells_checked": 19038,
+  "mismatches": 0,
+  "mismatch_details": [],
+  "violating_systems": 21,
+  "total_violating_incidences": 152,
+  "paper_b_dynamic_row": {
+    "cases_with_violation": 21,
+    "total_violating_incidences": 152
+  }
+}
