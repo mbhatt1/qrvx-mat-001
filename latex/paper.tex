@@ -4,7 +4,12 @@
 %% \acmConference / \acmDOI / rights-management fields for the target
 %% venue, and convert the literal [n] citations to \cite if desired.
 \documentclass[sigconf]{acmart}
-%% \blacksquare (used for the QED marks) is provided by acmart's newtx math fonts.
+%% \blacksquare (used for the QED marks) is NOT provided by acmart by
+%% default in a plain TeX Live install (confirmed by compiling this
+%% file: \blacksquare is an undefined control sequence without this
+%% line) -- amssymb is loaded explicitly instead of relying on acmart's
+%% own font loading, which this file's previous comment assumed.
+\usepackage{amssymb}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 
 \setcopyright{none}
@@ -229,7 +234,7 @@ Because INV is a property of the scope projection and provenance provably does n
 
 \section{Evaluation}\label{evaluation}
 
-The model, counterexamples, and scenario battery are implemented in Python (standard library only for the model; pytest for tests). Randomised testing uses a seeded generator (seed 20261205 throughout); a determinism test confirms identical counts on re-runs. The full suite is 85 tests (46 for the base model, 25 for the provenance extension, 14 for this revision's additions --- the Proposition 1\('\) checker, the ninth scenario, and the Proposition 3 variants of §7.6), all passing.
+The model, counterexamples, and scenario battery are implemented in Python (standard library only for the model; pytest for tests). Randomised testing uses a seeded generator (seed 20261205 throughout); a determinism test confirms identical counts on re-runs. The full suite is 89 tests (46 for the base model, 25 for the provenance extension, 14 for the Proposition 1\('\)/Proposition 3 revision --- the Proposition 1\('\) checker, the ninth scenario, and the Proposition 3 variants of §7.6 --- and 4 for a post-revision fix giving deny rules the same half-open validity interval, with expiry and revocation, that grants and delegation edges already had, one of which checks the fix exhaustively against Assumption A6 rather than by example), all passing. The deny-rule fix is behaviour-preserving for every pre-existing rule and leaves every quantitative result in this section unchanged (verified by re-running the full randomised battery and the Proposition 1\('\) corpus check against it); see the artefact repository's CHANGELOG for the fix and its verification.
 
 \subsection{Randomised invariant testing}\label{randomised-invariant-testing}
 

@@ -1,5 +1,75 @@
 # Changelog — QRVX-MAT-001 Paper 1
 
+## Deny-rule lifetime fix (2026-12-08)
+
+Code-only fix, found in independent review, not mentioned in the paper
+text: `DenyRule` had `valid_from` but no `expiry`/`revoked_at`, so a
+deny rule, once in force, could never be lifted going forward — an
+asymmetry with `Grant` and `DelegationEdge`, both of which already
+support revocation. Real deny-list/block-list mechanisms are routinely
+lifted, so this was a modelling gap, not an intentional restriction.
+
+- `qrvx/model.py`: `DenyRule` gains `expiry: Optional[int] = None` and
+  `revoked_at: Optional[int] = None`, plus a `valid_at(t)` method
+  mirroring `Grant.valid_at`/`DelegationEdge.valid_at` (both built on
+  the same `_valid()` half-open-interval helper). `DenyRule` is no
+  longer `frozen=True` (needed for `revoked_at` mutation, matching
+  `Grant`/`DelegationEdge`); it is never hashed or used as a set/dict
+  key anywhere in the codebase, so this has no behavioural effect.
+  `AuthoritySystem._denied` now calls `rule.valid_at(t)` instead of the
+  bare `rule.valid_from <= t` check. `AuthoritySystem.revoke_deny(rule,
+  at)` added, symmetric with `revoke_grant`/`revoke_edge`.
+- Behaviour-preserving for every pre-existing rule: both new fields
+  default to `None`, under which `valid_at` reduces to the old
+  `valid_from <= t` check exactly. Verified: the committed
+  `results/measurements.json` randomised table (0/47/21/64 violating
+  systems), the Proposition 1′ corpus check (19,038 cells, 0
+  mismatches), and `case-study/iam_evaluator.py`'s output are all
+  byte-for-byte unchanged after the fix.
+- Test suite: 85 → 89 tests, all passing. Four new tests in
+  `tests/test_model.py` cover deny-rule expiry, `revoke_deny`, an
+  explicit behaviour-preservation check for rules built with only the
+  pre-existing fields, and an exhaustive check (3×3×3×13 = 351
+  `(valid_from, expiry, revoked_at, t)` combinations) against the
+  model's own Assumption A6 ("deny rules only remove scopes; they never
+  add any"): the extension never makes `_denied` true where the
+  pre-fix `valid_from <= t` check made it false, and is byte-identical
+  to that check whenever both new fields are left at their default.
+- Specification, not just test, for why this cannot break Theorem 1:
+  `lean/Qrvx/Basic.lean`'s `System.denied : Prin -> Scope -> Prop` has
+  no time parameter and no constraint on how it is derived, and the
+  mechanised `containment` theorem is universally quantified over
+  *every* such predicate, using only that it is applied subtractively
+  (A6). `#print axioms Qrvx.containment` shows it depends on no axioms.
+  `DenyRule.valid_at` is one concrete instance of exactly that
+  predicate shape for a fixed t, so the existing, axiom-free theorem
+  already covers this change — no Lean file needed to be touched.
+  `qrvx/model.py`'s `DenyRule` docstring now cites this directly.
+- `latex/paper.tex`: §7's test-count sentence updated to 89 and now
+  describes the fix. Separately, found and fixed a pre-existing,
+  unrelated build defect while verifying the edit: `\blacksquare` (used
+  for every QED mark in §3/§6) is an undefined control sequence under
+  a plain TeX Live install — the file's own comment claiming acmart
+  provides it via "newtx math fonts" is incorrect for this toolchain.
+  Added `\usepackage{amssymb}` and corrected the comment. Verified by
+  an actual compile, not a brace-balance heuristic: installed `acmart`,
+  `xstring`, `totpages`, `everyshi`, `hyperxmp`, `ncctools`, `cmap`,
+  `comment`, `preprint` via `tlmgr`, then ran `pdflatex` twice from
+  `latex/`. Result: 0 errors, a 14-page PDF, with the edited test-count
+  sentence confirmed present in the rendered text (`pdftotext`). Build
+  byproducts (`*.aux`, `*.log`, `*.out`) and the Lean `.lake/` cache are
+  now covered by a new top-level `.gitignore`; `paper.pdf` itself is
+  left untracked but present as compiled evidence.
+- `results/measurements.json` was regenerated once during verification
+  and found to differ only in incidental `dict`/`set` iteration order
+  (Python 3.9.6 here vs. 3.12.3 originally) and the recorded `python`
+  version string — never in content (same violating principals/scopes).
+  Reverted to the original committed file; the randomised table was
+  instead re-checked in isolation (calling `bench.measure.randomised_json()`
+  without writing to disk) and matches the committed file exactly.
+- Lean mechanisation: rebuilt clean (`lake build`, 18/18 jobs, no
+  `sorry`); unaffected, since it does not model deny-rule revocation.
+
 ## Ken Huang edit round (2026-12-06)
 
 Reviewer: Ken Huang — verdict "ready for arXiv after one round of edits".

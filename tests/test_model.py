@@ -51,6 +51,80 @@ def test_deny_rule_is_subtractive_only():
     assert not sys.check("A2", "read", "docA", OFFICE, t=0).allowed
 
 
+def test_deny_rule_expiry_lifts_the_deny():
+    """A deny rule with an expiry stops denying at that time, mirroring
+    Grant/DelegationEdge's own half-open validity interval.  Without
+    this, a deny rule, once in force, could never be lifted going
+    forward -- unlike grants and edges, both of which are revocable."""
+    sys = sys_a()
+    s = S("read", "docA", OFFICE)
+    sys.grant("ROOT", {s})
+    sys.delegate("ROOT", "A1", {s}, created_at=0)
+    sys.add_deny(DenyRule(principal="A1", action="read", resource="docA",
+                           valid_from=2, expiry=6))
+    assert sys.check("A1", "read", "docA", OFFICE, t=0).allowed  # before valid_from
+    assert not sys.check("A1", "read", "docA", OFFICE, t=2).allowed  # in force
+    assert not sys.check("A1", "read", "docA", OFFICE, t=5).allowed  # in force
+    assert sys.check("A1", "read", "docA", OFFICE, t=6).allowed  # expired (half-open)
+    assert sys.check("A1", "read", "docA", OFFICE, t=10).allowed
+
+
+def test_deny_rule_revocation_lifts_the_deny():
+    """revoke_deny mirrors revoke_grant/revoke_edge: the rule denies up
+    to (not including) the revocation time, then stops."""
+    sys = sys_a()
+    s = S("read", "docA", OFFICE)
+    sys.grant("ROOT", {s})
+    sys.delegate("ROOT", "A1", {s}, created_at=0)
+    rule = sys.add_deny(DenyRule(principal="A1", action="read", resource="docA"))
+    assert not sys.check("A1", "read", "docA", OFFICE, t=3).allowed
+    sys.revoke_deny(rule, at=5)
+    assert not sys.check("A1", "read", "docA", OFFICE, t=4).allowed  # still denied
+    assert sys.check("A1", "read", "docA", OFFICE, t=5).allowed      # revoked (half-open)
+    assert sys.check("A1", "read", "docA", OFFICE, t=9).allowed
+
+
+def test_deny_rule_default_fields_behave_exactly_as_before():
+    """A DenyRule built with only the pre-existing fields (no expiry, no
+    revoked_at) denies at every t >= valid_from forever, exactly as it
+    did before expiry/revoked_at were added -- a behaviour-preservation
+    check for the extension, not a new-feature check."""
+    sys = sys_a()
+    s = S("read", "docA", OFFICE)
+    sys.grant("ROOT", {s})
+    sys.delegate("ROOT", "A1", {s}, created_at=0)
+    sys.add_deny(DenyRule(principal="A1", action="read", resource="docA", valid_from=3))
+    assert sys.check("A1", "read", "docA", OFFICE, t=2).allowed
+    for t in (3, 4, 100, 10_000):
+        assert not sys.check("A1", "read", "docA", OFFICE, t=t).allowed
+
+
+def test_deny_rule_fix_matches_a6_specification():
+    """Exhaustive check against the model's own Assumption A6 ("deny
+    rules only remove scopes; they never add any") and the containment
+    proof's load-bearing fact that deny subtraction only shrinks: the
+    expiry/revoked_at extension can only ever narrow when a rule is in
+    force relative to the pre-fix `valid_from <= t` check, never widen
+    it, and is byte-identical to the pre-fix check whenever both new
+    fields are left at their default (None)."""
+    import itertools
+
+    def pre_fix_valid_at(rule, t):
+        return rule.valid_from <= t
+
+    for valid_from, expiry, revoked_at in itertools.product(
+        [0, 2, 5], [None, 4, 8], [None, 3, 6]
+    ):
+        rule = DenyRule(valid_from=valid_from, expiry=expiry, revoked_at=revoked_at)
+        for t in range(-1, 12):
+            pre = pre_fix_valid_at(rule, t)
+            post = rule.valid_at(t)
+            if expiry is None and revoked_at is None:
+                assert post == pre, (valid_from, expiry, revoked_at, t)
+            else:
+                assert not (post and not pre), (valid_from, expiry, revoked_at, t)
+
+
 def test_edge_conditions_gate_by_context_tags():
     sys = sys_a()
     s_office = S("read", "docA", OFFICE)   # tags: internal, supervised

@@ -181,7 +181,7 @@ class DelegationEdge:
         return self.required_tags <= scope.context.tags
 
 
-@dataclass(frozen=True)
+@dataclass
 class DenyRule:
     """An explicit deny rule (Def 5).  Deny rules are subtractive only:
     they remove scopes from effective authority; they can never add any.
@@ -192,6 +192,33 @@ class DenyRule:
     *added* at a point in a timeline (Ken edit round, Table 2).  Rules
     with the default are in force at every evaluation time, exactly as
     before.
+
+    ``expiry`` and ``revoked_at`` give a deny rule the same half-open
+    validity interval [valid_from, expiry), cut short at revoked_at, that
+    Grant and DelegationEdge already have.  Without them a deny rule,
+    once in force, could never be lifted going forward -- an asymmetry
+    with grants and edges (both revocable) that has no principled reason
+    behind it: real deny-list/block-list mechanisms are routinely lifted.
+    Both default to None, so every pre-existing rule (constructed without
+    them) remains in force at every t >= valid_from exactly as before;
+    this is a conservative extension, not a behaviour change.
+
+    Why this cannot break Theorem 1, as a matter of specification and
+    not just as a tested property: the Lean mechanisation
+    (lean/Qrvx/Basic.lean) abstracts deny rules to
+    ``System.denied : Prin -> Scope -> Prop``, an arbitrary predicate
+    with no time parameter and no constraint on how it was derived; the
+    mechanised ``containment`` theorem is universally quantified over
+    *every* such predicate and uses only that ``CanHold``'s constructors
+    require ``not sys.denied p s`` (A6, subtractive-only), never that
+    ``denied`` is time-invariant, permanent, or built any particular
+    way.  ``#print axioms Qrvx.containment`` shows it depends on no
+    axioms.  This Python class's ``valid_at`` is one concrete way of
+    computing such a predicate for a fixed t (exactly the shape
+    ``System.denied`` has); the theorem already covers it with no
+    change to the Lean sources needed.  The exhaustive Python check in
+    tests/test_model.py corroborates this at the implementation level;
+    the Lean theorem is the governing specification.
     """
 
     principal: str = "*"
@@ -199,6 +226,8 @@ class DenyRule:
     resource: str = "*"
     context_name: str = "*"
     valid_from: int = 0
+    expiry: Optional[int] = None
+    revoked_at: Optional[int] = None
 
     def matches(self, principal: str, scope: Scope) -> bool:
         return (
@@ -207,6 +236,9 @@ class DenyRule:
             and (self.resource == "*" or self.resource == scope.resource)
             and (self.context_name == "*" or self.context_name == scope.context.name)
         )
+
+    def valid_at(self, t: int) -> bool:
+        return _valid(self.valid_from, self.expiry, self.revoked_at, t)
 
 
 # --------------------------------------------------------------------------
@@ -375,6 +407,13 @@ class AuthoritySystem:
         self._denies.append(rule)
         return rule
 
+    def revoke_deny(self, rule: DenyRule, at: int) -> None:
+        """Lift a deny rule from ``at`` onward, symmetric with
+        revoke_grant/revoke_edge.  A revoked deny rule no longer
+        subtracts scopes at or after ``at``; it still did for every
+        t < at, exactly like a revoked grant or edge."""
+        rule.revoked_at = at
+
     # -- evaluation --------------------------------------------------------
 
     def _direct_scopes(self, principal: str, t: int) -> Set[Scope]:
@@ -459,7 +498,7 @@ class AuthoritySystem:
 
     def _denied(self, principal: str, scope: Scope, t: int) -> bool:
         return any(
-            rule.valid_from <= t and rule.matches(principal, scope)
+            rule.valid_at(t) and rule.matches(principal, scope)
             for rule in self._denies
         )
 

@@ -1,0 +1,10 @@
+# LaTeX build byproducts (paper.pdf is kept as compiled evidence, not ignored)
+latex/*.aux
+latex/*.log
+latex/*.out
+latex/*.synctex.gz
+latex/*.fls
+latex/*.fdb_latexmk
+
+# Lean build cache
+lean/.lake/
